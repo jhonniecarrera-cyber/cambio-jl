@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Câmbio 88 J&L</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+  .wrap { max-width: 460px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: #94a3b8; font-size: 0.85rem; margin-bottom: 16px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .moeda { font-weight: 700; font-size: 1rem; }
+  .inv { color: #94a3b8; font-size: 0.8rem; margin-top: 2px; }
+  .val { font-size: 1.35rem; font-weight: 800; color: #38bdf8; }
+  .conv { background: #1e293b; border-radius: 12px; padding: 16px; margin-top: 16px; }
+  .conv h2 { font-size: 1rem; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; margin-bottom: 12px; }
+  input, select { font-size: 1rem; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+  input { flex: 1; min-width: 0; }
+  .res div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; font-size: 0.95rem; }
+  .res div:last-child { border-bottom: none; }
+  .nota { color: #64748b; font-size: 0.75rem; margin-top: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Câmbio 88 J&amp;L</h1>
+  <div class="sub">Atualizado em 17/12/2026 às 10:35 (Benjamin Constant-AM)</div>
+
+  <div class="card">
+    <div><div class="moeda">1 USD (Dólar)</div><div class="inv">R$ 1 = US$ 0,17</div></div>
+    <div class="val">R$ 5,77</div>
+  </div>
+  <div class="card">
+    <div><div class="moeda">1 PEN (Sol)</div><div class="inv">R$ 1 = S/ 0,60</div></div>
+    <div class="val">R$ 1,66</div>
+  </div>
+  <div class="card">
+    <div><div class="moeda">1.000 COP (Pesos)</div><div class="inv">R$ 1 = $ 610 COP</div></div>
+    <div class="val">R$ 1,64</div>
+  </div>
+
+  <div class="conv">
+    <h2>Conversor rápido</h2>
+    <div class="row">
+      <input id="valor" type="number" step="any" value="100" oninput="calc()">
+      <select id="origem" onchange="calc()">
+        <option value="BRL">BRL (R$)</option>
+        <option value="USD">USD (US$)</option>
+        <option value="PEN">PEN (S/)</option>
+        <option value="COP">COP ($)</option>
+      </select>
+    </div>
+    <div class="res" id="saida"></div>
+  </div>
+  <div class="nota">Cotação comercial de referência (sem spread de balcão).</div>
+</div>
+<script>
+const r = { BRL: 1, USD: 0.173285, PEN: 0.602677, COP: 610.020841 };
+function fmt(v, d = 2) {
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function calc() {
+  const v = parseFloat(document.getElementById('valor').value) || 0;
+  const o = document.getElementById('origem').value;
+  const brl = v / r[o];
+  const itens = [
+    ['Real (BRL)', 'R$ ' + fmt(brl, 2)],
+    ['Dólar (USD)', 'US$ ' + fmt(brl * r.USD, 2)],
+    ['Sol (PEN)', 'S/ ' + fmt(brl * r.PEN, 2)],
+    ['Peso (COP)', '$ ' + fmt(brl * r.COP, 0)]
+  ];
+  document.getElementById('saida').innerHTML = itens
+    .map(i => `<div><span>${i[0]}</span><strong>${i[1]}</strong></div>`)
+    .join('');
+}
+calc();
+</script>
+</body>
+</html>
