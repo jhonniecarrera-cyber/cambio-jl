@@ -49,6 +49,9 @@ html = f"""<!DOCTYPE html>
   .res div {{ display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; font-size: 0.95rem; }}
   .res div:last-child {{ border-bottom: none; }}
   .nota {{ color: #64748b; font-size: 0.75rem; margin-top: 14px; text-align: center; }}
+  label {{ display: block; color: #94a3b8; font-size: 0.85rem; margin: 10px 0 4px; }}
+  .regra {{ color: #fbbf24; font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }}
+  .alerta {{ color: #94a3b8; font-size: 0.8rem; margin-top: 10px; }}
 </style>
 </head>
 <body>
@@ -82,7 +85,25 @@ html = f"""<!DOCTYPE html>
     </div>
     <div class="res" id="saida"></div>
   </div>
-  <div class="nota">Cotação comercial de referência (sem spread de balcão).</div>
+  <div class="conv">
+    <h2>Calculadora de troco da loja</h2>
+    <div class="regra">Regra da loja: R$ 1 = S/ 0,65 ou 650 pesos</div>
+    <label for="preco">Preço da peça (R$)</label>
+    <div class="row">
+      <input id="preco" type="number" inputmode="decimal" step="any" value="100" oninput="calcTroco()">
+    </div>
+    <label for="pago">Cliente pagou</label>
+    <div class="row">
+      <input id="pago" type="number" inputmode="decimal" step="any" value="100" oninput="calcTroco()">
+      <select id="moedaPago" onchange="calcTroco()">
+        <option value="PEN">Soles (S/)</option>
+        <option value="COP">Pesos ($)</option>
+      </select>
+    </div>
+    <div class="res" id="saidaTroco"></div>
+    <div class="alerta" id="alertaRegra"></div>
+  </div>
+  <div class="nota">Cotação comercial de referência (sem spread de balcão). Troco calculado pela regra da loja, com margem.</div>
 </div>
 <script>
 const r = {{ BRL: 1, USD: {usd_por_brl}, PEN: {pen_por_brl}, COP: {cop_por_brl} }};
@@ -104,6 +125,39 @@ function calc() {{
     .join('');
 }}
 calc();
+const loja = {{ PEN: 0.65, COP: 650 }};
+function calcTroco() {{
+  const preco = parseFloat(document.getElementById('preco').value) || 0;
+  const pago = parseFloat(document.getElementById('pago').value) || 0;
+  const moeda = document.getElementById('moedaPago').value;
+  const fator = loja[moeda];
+  const simbolo = moeda === 'PEN' ? 'S/ ' : '$ ';
+  const casas = moeda === 'PEN' ? 2 : 0;
+  const precoMoeda = preco * fator;
+  const troco = pago - precoMoeda;
+  let itens;
+  if (troco >= 0) {{
+    itens = [
+      ['Preço na moeda do cliente', simbolo + fmt(precoMoeda, casas)],
+      ['Troco na mesma moeda', simbolo + fmt(troco, casas)],
+      ['Troco em real', 'R$ ' + fmt(troco / fator, 2)]
+    ];
+  }} else {{
+    itens = [
+      ['Preço na moeda do cliente', simbolo + fmt(precoMoeda, casas)],
+      ['Falta na mesma moeda', simbolo + fmt(-troco, casas)],
+      ['Falta em real', 'R$ ' + fmt(-troco / fator, 2)]
+    ];
+  }}
+  document.getElementById('saidaTroco').innerHTML = itens
+    .map(i => `<div><span>${{i[0]}}</span><strong>${{i[1]}}</strong></div>`)
+    .join('');
+  const revisar = (1 / r.PEN < 1.58) || (r.COP > 630);
+  document.getElementById('alertaRegra').textContent = revisar
+    ? 'Atenção: a cotação mexeu muito. Revisar a regra da loja antes de usar.'
+    : 'Regra dentro da margem de segurança hoje.';
+}}
+calcTroco();
 </script>
 </body>
 </html>
