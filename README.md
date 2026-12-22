@@ -13,3 +13,5 @@ Monitor de câmbio 88 J&L (BRL, USD, PEN, COP) para Benjamin Constant-AM.
   - destaque visual em verde (troco), vermelho (falta) e azul (valor exato);
   - alerta colorido de margem e regra da loja editável direto no celular (salva no `localStorage`).
 - **Instalável no celular (PWA)** com suporte offline (abre com a última cotação salva mesmo sem internet).
+- **Histórico dos últimos dias** (`historico.json`, 1 registro por dia, até 30 dias): cada card mostra se Dólar, Peso e Sol subiram ou caíram em relação ao dia anterior — vermelho quando a moeda estrangeira sobe (margem da loja aperta), verde quando cai. Como o histórico fica no projeto, vale para qualquer celular, não só onde foi consultado.
+- **Aviso de cotação antiga**: se a cotação passar de 36h, a página avisa em amarelo para atualizar antes de cobrar.
