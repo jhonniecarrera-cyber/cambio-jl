@@ -700,6 +700,35 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     margin-bottom: 2px;
   }}
   .quebra-troco strong {{ color: var(--text); }}
+  details.cambio-soles summary {{
+    cursor: pointer;
+    font-size: 1.02rem;
+    font-weight: 800;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+  }}
+  .cambio-box {{
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 10px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }}
+  .cambio-box .cambio-rotulo {{
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }}
+  .cambio-box .cambio-valor {{ font-size: 1.45rem; font-weight: 900; line-height: 1.2; }}
+  .cambio-box .cambio-detalhe {{ color: var(--muted); font-size: 0.86rem; }}
+  .grid-margens {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }}
+  .grid-margens label {{ margin: 0 0 4px; font-size: 0.78rem; }}
+  .grid-margens input {{ width: 100%; }}
   @media (prefers-reduced-motion: reduce) {{
     html {{ scroll-behavior: auto; }}
     .girando, .pulso {{ animation: none; }}
@@ -877,6 +906,35 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
       <div class="status-regra" id="statusRegra"></div>
     </details>
   </div>
+
+  <details class="panel cambio-soles" id="secCambioSoles">
+    <summary>Comprar/vender soles (ocasional)</summary>
+    <div class="hist-nota">Para quando alguém quer trocar soles na loja, ou vocês precisam comprar soles. Não é a regra da mercadoria: aqui a conta é sobre a cotação comercial do dia, com margem pra cada lado.</div>
+    <label for="qtdSoles">Quantidade de soles (S/)</label>
+    <div class="row">
+      <input id="qtdSoles" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="100" onfocus="this.select()" oninput="calcCambioSoles()">
+      <button class="btn-limpar" type="button" onclick="limparCampo('qtdSoles')">Limpar</button>
+    </div>
+    <div class="chips">
+      <button class="chip" type="button" onclick="somarSoles(20)">+S/ 20</button>
+      <button class="chip" type="button" onclick="somarSoles(50)">+S/ 50</button>
+      <button class="chip" type="button" onclick="somarSoles(100)">+S/ 100</button>
+      <button class="chip" type="button" onclick="somarSoles(200)">+S/ 200</button>
+    </div>
+    <div class="grid-margens">
+      <div>
+        <label for="margemCompra">Margem ao comprar (%)</label>
+        <input id="margemCompra" type="number" inputmode="decimal" min="0" step="any" value="5" oninput="calcCambioSoles()">
+      </div>
+      <div>
+        <label for="margemVenda">Margem ao vender (%)</label>
+        <input id="margemVenda" type="number" inputmode="decimal" min="0" step="any" value="5" oninput="calcCambioSoles()">
+      </div>
+    </div>
+    <div id="saidaCambioSoles"></div>
+    <div class="alerta" id="alertaCambioSoles"></div>
+    <div class="hist-nota">Antes de fechar: confere a nota contra a luz (marca d'água e fio de segurança), o relevo e se não é nota antiga/danificada. Troca ocasional e para uso de vocês; ponto de câmbio aberto ao público pede autorização do Banco Central.</div>
+  </details>
 
   <div class="nota">Cotação comercial de referência (sem spread de balcão). O botão <strong>Atualizar</strong> consulta a API direto no celular; a regra inicial do Dólar é apenas sugestão e pode ser ajustada acima.</div>
 </div>
@@ -1128,6 +1186,7 @@ async function atualizarCotacoes() {{
     renderCardsCotacao();
     calc();
     calcTroco();
+    calcCambioSoles();
     mostrarStatusSync(
       mudou ? 'ok' : 'info',
       mudou
@@ -1241,6 +1300,7 @@ function limparCampo(id) {{
   el.value = '';
   if (el.focus) el.focus();
   if (id === 'valor') calc();
+  else if (id === 'qtdSoles') calcCambioSoles();
   else calcTroco();
 }}
 
@@ -1470,6 +1530,74 @@ function calcTroco() {{
     .join('');
 }}
 
+
+const CHAVE_MARGENS_CAMBIO = 'cambiojl_margens_cambio_v1';
+
+function carregarMargensCambio() {{
+  try {{
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_MARGENS_CAMBIO) || 'null');
+    if (salvo && Number(salvo.compra) >= 0 && Number(salvo.venda) >= 0) {{
+      document.getElementById('margemCompra').value = Number(salvo.compra);
+      document.getElementById('margemVenda').value = Number(salvo.venda);
+    }}
+  }} catch (_) {{}}
+}}
+
+function somarSoles(valor) {{
+  const atual = lerNumero('qtdSoles');
+  const base = atual !== null && atual > 0 ? atual : 0;
+  document.getElementById('qtdSoles').value = Number((base + valor).toFixed(2));
+  calcCambioSoles();
+}}
+
+function calcCambioSoles() {{
+  const saida = document.getElementById('saidaCambioSoles');
+  const alerta = document.getElementById('alertaCambioSoles');
+  if (!saida || !alerta) return;
+  const qtd = lerNumero('qtdSoles');
+  const margemCompra = lerNumero('margemCompra');
+  const margemVenda = lerNumero('margemVenda');
+  if (qtd === null || qtd <= 0 || margemCompra === null || margemVenda === null ||
+      margemCompra < 0 || margemVenda < 0 || margemCompra >= 100 || margemVenda >= 100) {{
+    saida.innerHTML = '';
+    alerta.className = 'alerta warn';
+    alerta.textContent = 'Informe a quantidade de soles e margens entre 0% e 99%.';
+    return;
+  }}
+  try {{
+    localStorage.setItem(CHAVE_MARGENS_CAMBIO, JSON.stringify({{ compra: margemCompra, venda: margemVenda }}));
+  }} catch (_) {{}}
+
+  const comercial = 1 / r.PEN;
+  const precoCompra = Math.round(comercial * (1 - margemCompra / 100) * 100) / 100;
+  const precoVenda = Math.round(comercial * (1 + margemVenda / 100) * 100) / 100;
+  const totalCompra = qtd * precoCompra;
+  const totalVenda = qtd * precoVenda;
+  const valorComercial = qtd * comercial;
+
+  saida.innerHTML =
+    '<div class="cambio-box"><div class="cambio-rotulo">Pessoa te vende S/ ' + fmt(qtd, 2) + ' — tu pagas</div>' +
+    '<div class="cambio-valor">R$ ' + fmt(totalCompra, 2) + '</div>' +
+    '<div class="cambio-detalhe">R$ ' + fmt(precoCompra, 2) + ' por sol (comercial R$ ' + fmt(comercial, 2) +
+    '; diferença de R$ ' + fmt(valorComercial - totalCompra, 2) + ' a teu favor)<br>' +
+    'Pagar em cédulas: <strong>' + textoQuebra(totalCompra, 'BRL') + '</strong></div></div>' +
+    '<div class="cambio-box"><div class="cambio-rotulo">Pessoa compra S/ ' + fmt(qtd, 2) + ' de ti — tu recebes</div>' +
+    '<div class="cambio-valor">R$ ' + fmt(totalVenda, 2) + '</div>' +
+    '<div class="cambio-detalhe">R$ ' + fmt(precoVenda, 2) + ' por sol (comercial R$ ' + fmt(comercial, 2) +
+    '; diferença de R$ ' + fmt(totalVenda - valorComercial, 2) + ' a teu favor)</div></div>';
+
+  if (margemCompra === 0 || margemVenda === 0) {{
+    alerta.className = 'alerta warn';
+    alerta.textContent = 'Margem zero em um dos lados: tu assumes o risco da variação e de nota falsa sem ganho. O comum é cobrar margem dos dois lados.';
+  }} else if (margemCompra > 15 || margemVenda > 15) {{
+    alerta.className = 'alerta warn';
+    alerta.textContent = 'Margem acima de 15% costuma espantar a pessoa — ela procura outra opção. Confere se é isso mesmo.';
+  }} else {{
+    alerta.className = 'alerta ok';
+    alerta.textContent = 'Se te oferecerem soles acima de R$ ' + fmt(comercial, 2) + ' por sol, está mais caro que o comercial de hoje.';
+  }}
+}}
+
 function atualizarStatusRede() {{
   const badge = document.getElementById('offlineBadge');
   badge.style.display = navigator.onLine ? 'none' : 'block';
@@ -1506,6 +1634,8 @@ renderChipsConv();
 renderChips();
 calc();
 calcTroco();
+carregarMargensCambio();
+calcCambioSoles();
 </script>
 </body>
 </html>
