@@ -4,12 +4,15 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 URL = "https://open.er-api.com/v6/latest/BRL"
 FUSO_LOCAL = ZoneInfo("America/Eirunepe")
 MOEDAS_OBRIGATORIAS = ("USD", "PEN", "COP")
 REGRAS_PADRAO = {"PEN": 0.65, "COP": 650, "USD": 0.185}
+HISTORICO_ARQUIVO = Path(__file__).resolve().parent / "historico.json"
+MAX_HISTORICO = 30
 
 
 def buscar_cotacoes(tentativas: int = 2) -> dict:
@@ -48,11 +51,84 @@ def buscar_cotacoes(tentativas: int = 2) -> dict:
     return data
 
 
+def _entrada_historico(data: dict) -> dict:
+    rates = data["rates"]
+    ts_api = data.get("time_last_update_unix")
+    if isinstance(ts_api, (int, float)) and ts_api > 0:
+        unix = int(ts_api)
+    else:
+        unix = int(datetime.now(FUSO_LOCAL).timestamp())
+    dt_local = datetime.fromtimestamp(unix, tz=timezone.utc).astimezone(FUSO_LOCAL)
+    return {
+        "cotacaoUnix": unix,
+        "dataLocal": dt_local.strftime("%Y-%m-%d"),
+        "cotacaoEm": dt_local.strftime("%d/%m/%Y às %H:%M"),
+        "rates": {
+            "USD": float(rates["USD"]),
+            "PEN": float(rates["PEN"]),
+            "COP": float(rates["COP"]),
+        },
+    }
+
+
+def _historico_valido(bruto) -> list:
+    """Mantém 1 registro por dia local (o mais novo), ordenado e limitado."""
+    por_dia = {}
+    if isinstance(bruto, list):
+        for e in bruto:
+            try:
+                unix = int(e["cotacaoUnix"])
+                rates = {m: float(e["rates"][m]) for m in MOEDAS_OBRIGATORIAS}
+            except (KeyError, TypeError, ValueError):
+                continue
+            if unix <= 0 or any(not math.isfinite(v) or v <= 0 for v in rates.values()):
+                continue
+            dt_local = datetime.fromtimestamp(unix, tz=timezone.utc).astimezone(FUSO_LOCAL)
+            entrada = {
+                "cotacaoUnix": unix,
+                "dataLocal": dt_local.strftime("%Y-%m-%d"),
+                "cotacaoEm": dt_local.strftime("%d/%m/%Y às %H:%M"),
+                "rates": rates,
+            }
+            atual = por_dia.get(entrada["dataLocal"])
+            if atual is None or unix > atual["cotacaoUnix"]:
+                por_dia[entrada["dataLocal"]] = entrada
+    return sorted(por_dia.values(), key=lambda e: e["cotacaoUnix"])[-MAX_HISTORICO:]
+
+
+def carregar_historico() -> list:
+    registros = []
+    try:
+        registros += json.loads(HISTORICO_ARQUIVO.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, TypeError):
+        pass
+    # Recupera tambem o historico embutido na pagina anterior: assim ele
+    # continua crescendo todo dia mesmo se o workflow so commitar o index.html.
+    try:
+        pagina = (HISTORICO_ARQUIVO.parent / "index.html").read_text(encoding="utf-8")
+        marcador = "const HISTORICO_EMBUTIDO = "
+        inicio = pagina.index(marcador) + len(marcador)
+        embutido, _ = json.JSONDecoder().raw_decode(pagina[inicio:])
+        if isinstance(embutido, list):
+            registros += embutido
+    except (OSError, ValueError):
+        pass
+    return _historico_valido(registros)
+
+
+def atualizar_historico(data: dict) -> list:
+    historico = _historico_valido(carregar_historico() + [_entrada_historico(data)])
+    HISTORICO_ARQUIVO.write_text(
+        json.dumps(historico, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return historico
+
+
 def br(v: float, casas: int = 2) -> str:
     return f"{v:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def gerar_html(data: dict) -> tuple[str, str]:
+def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     rates = data["rates"]
     usd_por_brl = float(rates["USD"])
     pen_por_brl = float(rates["PEN"])
@@ -74,6 +150,9 @@ def gerar_html(data: dict) -> tuple[str, str]:
         cotacao_em = verificado_em
 
     regras_json = json.dumps(REGRAS_PADRAO)
+    if historico is None:
+        historico = _historico_valido([_entrada_historico(data)])
+    historico_json = json.dumps(historico, ensure_ascii=False)
 
     html = f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -553,6 +632,54 @@ def gerar_html(data: dict) -> tuple[str, str]:
   }}
   .status-regra {{ font-size: 0.8rem; color: var(--soft); margin-top: 6px; min-height: 1.1em; }}
   .nota {{ color: var(--dim); font-size: 0.76rem; margin-top: 16px; text-align: center; line-height: 1.45; }}
+  .alerta-idade {{
+    display: none;
+    background: var(--warn-bg, rgba(251, 191, 36, 0.14));
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 12px;
+  }}
+  .var-chip {{
+    display: inline-block;
+    margin-top: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 0.74rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }}
+  .var-sobe {{ color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.12); }}
+  .var-cai {{ color: #86efac; border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.12); }}
+  .var-estavel {{ color: var(--soft); }}
+  details.historico summary {{
+    cursor: pointer;
+    font-size: 1.02rem;
+    font-weight: 800;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+  }}
+  .hist-cab, .hist-linha {{
+    display: grid;
+    grid-template-columns: 52px 1fr 1fr 1fr;
+    gap: 6px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }}
+  .hist-cab {{ color: var(--soft); font-weight: 800; font-size: 0.74rem; text-transform: uppercase; }}
+  .hist-cab span:first-child, .hist-linha span:first-child {{ text-align: left; font-weight: 700; }}
+  .hist-linha:last-child {{ border-bottom: none; }}
+  .hist-nota {{ color: var(--dim); font-size: 0.76rem; line-height: 1.45; margin-top: 8px; }}
   @media (prefers-reduced-motion: reduce) {{
     html {{ scroll-behavior: auto; }}
     .girando, .pulso {{ animation: none; }}
@@ -586,6 +713,7 @@ def gerar_html(data: dict) -> tuple[str, str]:
 
   <div id="statusSync" class="status-sync" role="status" aria-live="polite"></div>
   <div id="offlineBadge" class="offline-badge">Sem internet — usando última cotação salva neste celular.</div>
+  <div id="alertaIdade" class="alerta-idade" role="alert"></div>
 
   <div class="secao-label">
     <span>Cotações do dia</span>
@@ -599,12 +727,13 @@ def gerar_html(data: dict) -> tuple[str, str]:
           <span class="pill-moeda pill-usd">USD</span>
           <span class="moeda">Dólar Americano</span>
         </div>
-        <div class="inv" id="invUSD">R$ 1 = US$ {br(usd_por_brl)}</div>
+        <div class="inv" id="invUSD">R$ 1 = US$ {br(usd_por_brl, 3)}</div>
         <span class="loja-chip" id="chipLojaUSD">Loja: US$ {br(REGRAS_PADRAO["USD"], 3)}</span>
       </div>
       <div class="card-dir">
         <div class="val" id="valUSD">R$ {br(brl_por_usd)}</div>
         <div class="val-ref">por 1 USD</div>
+        <span class="var-chip var-estavel" id="varUSD">—</span>
       </div>
     </button>
 
@@ -620,6 +749,7 @@ def gerar_html(data: dict) -> tuple[str, str]:
       <div class="card-dir">
         <div class="val" id="valCOP">R$ {br(brl_por_1000cop)}</div>
         <div class="val-ref">por 1.000 COP</div>
+        <span class="var-chip var-estavel" id="varCOP">—</span>
       </div>
     </button>
 
@@ -629,15 +759,23 @@ def gerar_html(data: dict) -> tuple[str, str]:
           <span class="pill-moeda pill-pen">PEN</span>
           <span class="moeda">Sol Peruano</span>
         </div>
-        <div class="inv" id="invPEN">R$ 1 = S/ {br(pen_por_brl)}</div>
+        <div class="inv" id="invPEN">R$ 1 = S/ {br(pen_por_brl, 3)}</div>
         <span class="loja-chip" id="chipLojaPEN">Loja: S/ {br(REGRAS_PADRAO["PEN"])}</span>
       </div>
       <div class="card-dir">
         <div class="val" id="valPEN">R$ {br(brl_por_pen)}</div>
         <div class="val-ref">por 1 PEN</div>
+        <span class="var-chip var-estavel" id="varPEN">—</span>
       </div>
     </button>
   </div>
+
+  <details class="panel historico" id="secHistorico">
+    <summary>Histórico — últimos dias</summary>
+    <div class="hist-cab"><span>Dia</span><span>Dólar</span><span>Sol</span><span>1.000 Pesos</span></div>
+    <div id="listaHistorico"></div>
+    <div class="hist-nota">Valores em reais. Nos cards, <strong>vermelho</strong> = moeda estrangeira subiu (margem da loja aperta); <strong>verde</strong> = caiu (margem folga). Histórico guardado no projeto (vale para qualquer celular) e completado neste aparelho ao atualizar.</div>
+  </details>
 
   <div class="panel" id="secConversor">
     <div class="panel-head">
@@ -725,6 +863,7 @@ def gerar_html(data: dict) -> tuple[str, str]:
 const API_URL = 'https://open.er-api.com/v6/latest/BRL';
 const CHAVE_REGRAS = 'cambiojl_regras_v1';
 const CHAVE_COTACAO = 'cambiojl_ultima_cotacao_v1';
+const CHAVE_HISTORICO = 'cambiojl_historico_v1';
 const REGRAS_PADRAO = {regras_json};
 const EMBUTIDA = {{
   rates: {{ BRL: 1, USD: {usd_por_brl}, PEN: {pen_por_brl}, COP: {cop_por_brl} }},
@@ -732,6 +871,7 @@ const EMBUTIDA = {{
   cotacaoEm: {json.dumps(cotacao_em)},
   verificadoEm: {json.dumps(verificado_em)}
 }};
+const HISTORICO_EMBUTIDO = {historico_json};
 const INFO_MOEDA = {{
   PEN: {{ simbolo: 'S/ ', casas: 2, eps: 0.005, cedulas: [20, 50, 100, 200], labelCed: v => '+S/' + v }},
   COP: {{ simbolo: '$ ', casas: 0, eps: 0.5, cedulas: [10000, 20000, 50000, 100000], labelCed: v => '+$' + (v / 1000) + 'k' }},
@@ -804,13 +944,115 @@ function carregarCotacaoMaisRecente() {{
   salvarCotacaoLocal(EMBUTIDA);
 }}
 
+
+function dataLocalISO(unixSeg) {{
+  try {{
+    return new Intl.DateTimeFormat('en-CA', {{
+      timeZone: 'America/Eirunepe', year: 'numeric', month: '2-digit', day: '2-digit'
+    }}).format(new Date(unixSeg * 1000));
+  }} catch (_) {{
+    return new Date(unixSeg * 1000).toISOString().slice(0, 10);
+  }}
+}}
+
+function mesclarHistorico(listas) {{
+  const porDia = {{}};
+  listas.flat().forEach(e => {{
+    if (!e || !ratesValidas(e.rates) || !(Number(e.cotacaoUnix) > 0)) return;
+    const unix = Number(e.cotacaoUnix);
+    const dia = dataLocalISO(unix);
+    if (!porDia[dia] || unix > porDia[dia].cotacaoUnix) {{
+      porDia[dia] = {{
+        cotacaoUnix: unix,
+        dataLocal: dia,
+        rates: {{ USD: Number(e.rates.USD), PEN: Number(e.rates.PEN), COP: Number(e.rates.COP) }}
+      }};
+    }}
+  }});
+  return Object.values(porDia).sort((a, b) => a.cotacaoUnix - b.cotacaoUnix).slice(-30);
+}}
+
+let historico = (() => {{
+  let local = [];
+  try {{ local = JSON.parse(localStorage.getItem(CHAVE_HISTORICO) || '[]'); }} catch (_) {{}}
+  return mesclarHistorico([HISTORICO_EMBUTIDO, Array.isArray(local) ? local : []]);
+}})();
+
+function registrarHistorico(rates, unix) {{
+  historico = mesclarHistorico([historico, [{{ rates, cotacaoUnix: unix }}]]);
+  try {{ localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(historico)); }} catch (_) {{}}
+  renderHistorico();
+}}
+
+function precoBRL(moeda, rates) {{
+  return moeda === 'COP' ? 1000 / rates.COP : 1 / rates[moeda];
+}}
+
+function renderVariacoes() {{
+  const diaAtual = dataLocalISO(cotacaoAtualUnix);
+  const anteriores = historico.filter(e => e.dataLocal < diaAtual);
+  const anterior = anteriores.length ? anteriores[anteriores.length - 1] : null;
+  ['USD', 'COP', 'PEN'].forEach(moeda => {{
+    const el = document.getElementById('var' + moeda);
+    if (!el) return;
+    if (!anterior) {{
+      el.className = 'var-chip var-estavel';
+      el.textContent = 'sem dia anterior';
+      return;
+    }}
+    const pct = (precoBRL(moeda, r) / precoBRL(moeda, anterior.rates) - 1) * 100;
+    const dia = anterior.dataLocal.slice(8, 10) + '/' + anterior.dataLocal.slice(5, 7);
+    if (pct > 0.05) {{
+      el.className = 'var-chip var-sobe';
+      el.textContent = '▲ +' + fmt(pct, 1) + '% vs ' + dia;
+    }} else if (pct < -0.05) {{
+      el.className = 'var-chip var-cai';
+      el.textContent = '▼ ' + fmt(pct, 1) + '% vs ' + dia;
+    }} else {{
+      el.className = 'var-chip var-estavel';
+      el.textContent = '• ' + fmt(pct, 1) + '% vs ' + dia;
+    }}
+  }});
+}}
+
+function renderHistorico() {{
+  const el = document.getElementById('listaHistorico');
+  if (!el) return;
+  const ultimos = historico.slice(-7).reverse();
+  el.innerHTML = ultimos.length
+    ? ultimos.map(e => {{
+        const dia = e.dataLocal.slice(8, 10) + '/' + e.dataLocal.slice(5, 7);
+        return '<div class="hist-linha"><span>' + dia + '</span>' +
+          '<span>R$ ' + fmt(precoBRL('USD', e.rates), 2) + '</span>' +
+          '<span>R$ ' + fmt(precoBRL('PEN', e.rates), 2) + '</span>' +
+          '<span>R$ ' + fmt(precoBRL('COP', e.rates), 2) + '</span></div>';
+      }}).join('')
+    : '<div class="hist-linha"><span>—</span><span>sem registros ainda</span><span></span><span></span></div>';
+}}
+
+function verificarIdadeCotacao() {{
+  const el = document.getElementById('alertaIdade');
+  if (!el) return;
+  const horas = (Date.now() / 1000 - cotacaoAtualUnix) / 3600;
+  if (horas > 36) {{
+    const dias = Math.floor(horas / 24);
+    el.textContent = 'Cotação antiga (' + (dias >= 1 ? dias + (dias === 1 ? ' dia' : ' dias') : Math.floor(horas) + 'h') +
+      ') — toque em Atualizar antes de cobrar. Se não atualizar, confira a regra da loja.';
+    el.style.display = 'block';
+  }} else {{
+    el.style.display = 'none';
+  }}
+}}
+
 function renderCardsCotacao() {{
   document.getElementById('valUSD').textContent = 'R$ ' + fmt(1 / r.USD, 2);
-  document.getElementById('invUSD').textContent = 'R$ 1 = US$ ' + fmt(r.USD, 2);
+  document.getElementById('invUSD').textContent = 'R$ 1 = US$ ' + fmt(r.USD, 3);
   document.getElementById('valCOP').textContent = 'R$ ' + fmt(1000 / r.COP, 2);
   document.getElementById('invCOP').textContent = 'R$ 1 = $ ' + fmt(r.COP, 0) + ' COP';
   document.getElementById('valPEN').textContent = 'R$ ' + fmt(1 / r.PEN, 2);
-  document.getElementById('invPEN').textContent = 'R$ 1 = S/ ' + fmt(r.PEN, 2);
+  document.getElementById('invPEN').textContent = 'R$ 1 = S/ ' + fmt(r.PEN, 3);
+  renderVariacoes();
+  verificarIdadeCotacao();
 }}
 
 function mostrarStatusSync(tipo, msg) {{
@@ -861,6 +1103,7 @@ async function atualizarCotacoes() {{
     document.getElementById('txtCotacaoEm').textContent = cotacaoEm;
     document.getElementById('txtVerificadoEm').textContent = verificadoEm;
     salvarCotacaoLocal({{ rates: r, cotacaoUnix: novoUnix, cotacaoEm, verificadoEm }});
+    registrarHistorico(r, novoUnix);
     renderCardsCotacao();
     calc();
     calcTroco();
@@ -1179,6 +1422,7 @@ if ('serviceWorker' in navigator) {{
 }}
 
 carregarCotacaoMaisRecente();
+registrarHistorico(r, cotacaoAtualUnix);
 renderCardsCotacao();
 atualizarStatusRede();
 atualizarTextoRegras();
@@ -1195,7 +1439,8 @@ calcTroco();
 
 def main() -> None:
     data = buscar_cotacoes()
-    html, resumo = gerar_html(data)
+    historico = atualizar_historico(data)
+    html, resumo = gerar_html(data, historico)
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(html)
     print("index.html atualizado —", resumo)
