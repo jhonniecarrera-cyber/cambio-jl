@@ -14,89 +14,256 @@
 <title>Câmbio 88 J&amp;L</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --border: #334155;
+    --bg: #0b1120;
+    --surface: #131c31;
+    --card: #182338;
+    --card-press: #21304b;
+    --border: #2c3c59;
     --text: #f8fafc;
-    --muted: #94a3b8;
+    --muted: #cbd5e1;
+    --soft: #94a3b8;
     --dim: #64748b;
     --accent: #38bdf8;
-    --amber: #fbbf24;
+    --accent-dark: #082f49;
+    --usd: #22c55e;
+    --cop: #fbbf24;
+    --pen: #fb7185;
     --ok: #22c55e;
     --ok-bg: rgba(34, 197, 94, 0.14);
+    --warn: #fbbf24;
     --warn-bg: rgba(251, 191, 36, 0.14);
     --err: #ef4444;
     --err-bg: rgba(239, 68, 68, 0.14);
     --info-bg: rgba(56, 189, 248, 0.14);
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", sans-serif;
     background: var(--bg);
     color: var(--text);
     margin: 0;
-    padding: 16px 14px 32px;
+    padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
   }
+  button, input, select { font-family: inherit; touch-action: manipulation; }
   .wrap { max-width: 480px; margin: 0 auto; }
-  .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  h1 { font-size: 1.45rem; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); font-size: 0.8rem; line-height: 1.35; margin-bottom: 12px; }
+  .topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 1.5rem; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub {
+    color: var(--soft);
+    font-size: 0.82rem;
+    line-height: 1.38;
+  }
+  .sub strong { color: var(--muted); font-weight: 600; }
   .btn-instalar {
     display: none;
     background: var(--accent);
-    color: #082f49;
+    color: var(--accent-dark);
     border: none;
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 0.8rem;
-    font-weight: 700;
+    border-radius: 12px;
+    padding: 0 14px;
+    min-height: 44px;
+    font-size: 0.84rem;
+    font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
+    flex-shrink: 0;
   }
+  .acoes-rapidas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 12px 0 8px;
+  }
+  .btn-acao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+  .btn-acao:active { transform: scale(0.98); }
+  .btn-acao:disabled { opacity: 0.65; cursor: default; }
+  .btn-atualizar {
+    background: var(--card);
+    color: var(--text);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .btn-atualizar:active { background: var(--card-press); }
+  .btn-converter {
+    background: var(--accent);
+    color: var(--accent-dark);
+    border-color: var(--accent);
+  }
+  .btn-converter:active { background: #7dd3fc; }
+  .ico { font-size: 1.15rem; line-height: 1; display: inline-block; }
+  .girando { animation: girar 0.8s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .status-sync {
+    display: none;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+    line-height: 1.35;
+    border: 1px solid var(--border);
+  }
+  .status-sync.ok { display: block; background: var(--ok-bg); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+  .status-sync.warn { display: block; background: var(--warn-bg); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+  .status-sync.info { display: block; background: var(--info-bg); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
   .offline-badge {
     display: none;
     background: var(--warn-bg);
     border: 1px solid rgba(251, 191, 36, 0.45);
-    color: var(--amber);
+    color: var(--warn);
     border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    margin-bottom: 12px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 10px;
   }
-  .cards { display: grid; gap: 8px; margin-bottom: 14px; }
+  .secao-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--soft);
+    margin: 12px 2px 8px;
+  }
+  .secao-label span:last-child {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+    font-size: 0.76rem;
+    color: var(--dim);
+  }
+  .cards { display: grid; gap: 10px; margin-bottom: 16px; }
   .card {
+    width: 100%;
+    text-align: left;
     background: var(--card);
-    border: 1px solid rgba(51, 65, 85, 0.7);
-    border-radius: 12px;
-    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--accent);
+    border-radius: 14px;
+    padding: 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
   }
-  .moeda { font-weight: 700; font-size: 0.96rem; }
-  .inv { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
-  .val { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+  .card:active { transform: scale(0.99); background: var(--card-press); }
+  .card-usd { border-left-color: var(--usd); }
+  .card-cop { border-left-color: var(--cop); }
+  .card-pen { border-left-color: var(--pen); }
+  .card-esq { min-width: 0; flex: 1; }
+  .card-topo { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .pill-moeda {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #0b1120;
+  }
+  .pill-usd { background: var(--usd); }
+  .pill-cop { background: var(--cop); }
+  .pill-pen { background: var(--pen); }
+  .moeda { font-weight: 800; font-size: 1.02rem; color: var(--text); }
+  .inv {
+    color: var(--muted);
+    font-size: 0.86rem;
+    margin-top: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .loja-chip {
+    display: inline-block;
+    margin-top: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(11, 17, 32, 0.75);
+    border: 1px solid var(--border);
+    color: var(--soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-dir { text-align: right; flex-shrink: 0; white-space: nowrap; }
+  .val {
+    font-size: 1.55rem;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .val-ref {
+    font-size: 0.76rem;
+    color: var(--soft);
+    margin-top: 4px;
+    font-weight: 600;
+  }
   .panel {
-    background: var(--card);
-    border: 1px solid rgba(51, 65, 85, 0.7);
-    border-radius: 14px;
-    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 14px;
     margin-top: 14px;
+    scroll-margin-top: 12px;
   }
-  .panel h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .panel h2 { font-size: 1.08rem; margin: 0; white-space: nowrap; }
+  .link-sec {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 6px 4px;
+    cursor: pointer;
+    min-height: 36px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
   .regra {
-    color: var(--amber);
+    color: var(--warn);
     font-size: 0.85rem;
     font-weight: 700;
-    margin-bottom: 6px;
-    line-height: 1.35;
+    margin-bottom: 8px;
+    line-height: 1.4;
   }
   .tag-custom {
     display: inline-block;
     background: var(--warn-bg);
-    color: var(--amber);
+    color: var(--warn);
     border: 1px solid rgba(251, 191, 36, 0.4);
     border-radius: 999px;
     font-size: 0.7rem;
@@ -104,93 +271,144 @@
     margin-left: 4px;
     vertical-align: middle;
   }
-  label { display: block; color: var(--muted); font-size: 0.84rem; margin: 10px 0 5px; font-weight: 600; }
+  label { display: block; color: var(--muted); font-size: 0.86rem; margin: 10px 0 5px; font-weight: 700; }
   .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: stretch; }
   input, select {
-    font-size: 1.05rem;
-    padding: 12px 11px;
-    border-radius: 10px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    padding: 12px;
+    border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--bg);
     color: #fff;
-    min-height: 46px;
+    min-height: 48px;
   }
   input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
-  input { flex: 1; min-width: 0; }
+  input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+  select { width: 100%; }
   .btn-limpar {
-    background: #0b1220;
+    background: var(--bg);
     color: var(--muted);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 0 12px;
-    font-size: 0.85rem;
+    border-radius: 12px;
+    padding: 0 13px;
+    font-size: 0.86rem;
     font-weight: 700;
     cursor: pointer;
-    min-height: 46px;
+    min-height: 48px;
     white-space: nowrap;
+    flex-shrink: 0;
   }
-  .btn-limpar:active { background: var(--border); color: #fff; }
+  .btn-limpar:active { background: var(--card-press); color: #fff; }
+  .btn-ok {
+    background: var(--accent);
+    color: var(--accent-dark);
+    border: none;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 48px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-ok:active { background: #7dd3fc; }
   .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
     margin: 8px 0 12px;
   }
+  .chips-conv {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
   .chip {
-    flex: 1 1 auto;
-    min-width: 60px;
-    min-height: 42px;
-    padding: 8px 10px;
-    border-radius: 10px;
+    min-height: 44px;
+    padding: 8px 4px;
+    border-radius: 11px;
     border: 1px solid var(--border);
-    background: #0b1220;
+    background: var(--bg);
     color: var(--text);
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
-  .chip:active { background: var(--border); }
+  .chip:active { background: var(--card-press); }
   .chip-exato {
-    border-color: rgba(56, 189, 248, 0.5);
+    grid-column: 1 / -1;
+    border-color: rgba(56, 189, 248, 0.55);
     color: var(--accent);
+    font-size: 0.92rem;
+  }
+  .lista-conv {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .conv-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .conv-item.origem-ativa {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .conv-nome { font-size: 0.92rem; color: var(--muted); font-weight: 600; }
+  .conv-val { font-size: 1.18rem; font-weight: 900; color: var(--text); text-align: right; white-space: nowrap; }
+  .pulso { animation: pulso 0.35s ease; }
+  @keyframes pulso {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.015); }
+    100% { transform: scale(1); }
   }
   .destaque {
-    border-radius: 12px;
-    padding: 14px;
+    border-radius: 14px;
+    padding: 15px 14px;
     margin: 10px 0 8px;
     text-align: center;
     border: 1px solid var(--border);
     background: var(--bg);
   }
   .destaque .rotulo {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     margin-bottom: 4px;
   }
   .destaque .principal {
-    font-size: 1.9rem;
+    font-size: 2rem;
     font-weight: 900;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
   }
   .destaque .secundario {
-    font-size: 0.95rem;
+    font-size: 0.98rem;
     font-weight: 700;
     margin-top: 4px;
-    opacity: 0.92;
+    opacity: 0.94;
   }
   .destaque.troco { background: var(--ok-bg); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
   .destaque.falta { background: var(--err-bg); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
   .destaque.exato { background: var(--info-bg); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
-  .destaque.neutro { color: var(--muted); }
-  .destaque.neutro .principal { font-size: 1.05rem; font-weight: 600; }
+  .destaque.neutro { color: var(--soft); }
+  .destaque.neutro .principal { font-size: 1.02rem; font-weight: 600; }
   .res div {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    padding: 7px 0;
+    padding: 8px 0;
     border-bottom: 1px solid var(--border);
     font-size: 0.94rem;
     font-variant-numeric: tabular-nums;
@@ -198,13 +416,13 @@
   .res div:last-child { border-bottom: none; }
   .alerta {
     margin-top: 10px;
-    border-radius: 10px;
-    padding: 9px 12px;
-    font-size: 0.82rem;
-    line-height: 1.35;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    line-height: 1.38;
     border: 1px solid var(--border);
     background: var(--bg);
-    color: var(--muted);
+    color: var(--soft);
   }
   .alerta.ok { background: var(--ok-bg); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
   .alerta.warn { background: var(--warn-bg); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; font-weight: 700; }
@@ -217,10 +435,12 @@
   details.ajuste-regra summary {
     cursor: pointer;
     color: var(--accent);
-    font-size: 0.86rem;
+    font-size: 0.88rem;
     font-weight: 700;
     user-select: none;
     list-style-position: inside;
+    min-height: 36px;
+    display: list-item;
   }
   .grid-regras {
     display: grid;
@@ -228,34 +448,39 @@
     gap: 8px;
     margin-top: 10px;
   }
-  .grid-regras label { margin: 0 0 4px; font-size: 0.76rem; }
-  .grid-regras input { width: 100%; padding: 10px 8px; font-size: 0.95rem; min-height: 42px; }
+  .grid-regras label { margin: 0 0 4px; font-size: 0.78rem; }
+  .grid-regras input { width: 100%; padding: 10px 8px; font-size: 0.98rem; min-height: 44px; }
   .acoes-regra { display: flex; gap: 8px; margin-top: 10px; }
   .btn-salvar {
     flex: 1;
     background: var(--accent);
-    color: #082f49;
+    color: var(--accent-dark);
     border: none;
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 10px 12px;
     font-weight: 800;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     cursor: pointer;
-    min-height: 42px;
+    min-height: 46px;
   }
   .btn-reset {
-    background: #0b1220;
+    background: var(--bg);
     color: var(--muted);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
+    border-radius: 12px;
+    padding: 10px 14px;
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: 0.88rem;
     cursor: pointer;
-    min-height: 42px;
+    min-height: 46px;
   }
-  .status-regra { font-size: 0.78rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
-  .nota { color: var(--dim); font-size: 0.75rem; margin-top: 16px; text-align: center; line-height: 1.4; }
+  .status-regra { font-size: 0.8rem; color: var(--soft); margin-top: 6px; min-height: 1.1em; }
+  .nota { color: var(--dim); font-size: 0.76rem; margin-top: 16px; text-align: center; line-height: 1.45; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .girando, .pulso { animation: none; }
+    .btn-acao, .card { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -263,30 +488,109 @@
   <div class="topo">
     <div>
       <h1>Câmbio 88 J&amp;L</h1>
-      <div class="sub">Cotação de 21/12/2026 às 19:02<br>Verificado em 22/12/2026 às 08:21 (Benjamin Constant-AM)</div>
+      <div class="sub" id="subDatas">
+        Cotação de <strong id="txtCotacaoEm">21/12/2026 às 19:02</strong><br>
+        Verificado em <strong id="txtVerificadoEm">22/12/2026 às 08:43</strong> (Benjamin Constant-AM)
+      </div>
     </div>
-    <button id="btnInstalar" class="btn-instalar" type="button">Instalar app</button>
+    <button id="btnInstalar" class="btn-instalar" type="button">Instalar</button>
   </div>
 
+  <div class="acoes-rapidas">
+    <button id="btnAtualizar" class="btn-acao btn-atualizar" type="button" onclick="atualizarCotacoes()">
+      <span class="ico" id="icoAtualizar">&#8635;</span>
+      <span id="txtAtualizar">Atualizar</span>
+    </button>
+    <button class="btn-acao btn-converter" type="button" onclick="irParaConversor()">
+      <span class="ico">&#8644;</span>
+      <span>Converter</span>
+    </button>
+  </div>
+
+  <div id="statusSync" class="status-sync" role="status" aria-live="polite"></div>
   <div id="offlineBadge" class="offline-badge">Sem internet — usando última cotação salva neste celular.</div>
 
-  <div class="cards">
-    <div class="card">
-      <div><div class="moeda">1 USD (Dólar)</div><div class="inv">R$ 1 = US$ 0,18</div></div>
-      <div class="val">R$ 5,67</div>
-    </div>
-    <div class="card">
-      <div><div class="moeda">1 PEN (Sol)</div><div class="inv">R$ 1 = S/ 0,61</div></div>
-      <div class="val">R$ 1,63</div>
-    </div>
-    <div class="card">
-      <div><div class="moeda">1.000 COP (Pesos)</div><div class="inv">R$ 1 = $ 602 COP</div></div>
-      <div class="val">R$ 1,66</div>
-    </div>
+  <div class="secao-label">
+    <span>Cotações do dia</span>
+    <span>Toque para converter</span>
   </div>
 
-  <div class="panel">
-    <h2>Calculadora de troco da loja</h2>
+  <div class="cards">
+    <button type="button" class="card card-usd" onclick="irParaConversor('USD')">
+      <div class="card-esq">
+        <div class="card-topo">
+          <span class="pill-moeda pill-usd">USD</span>
+          <span class="moeda">Dólar Americano</span>
+        </div>
+        <div class="inv" id="invUSD">R$ 1 = US$ 0,18</div>
+        <span class="loja-chip" id="chipLojaUSD">Loja: US$ 0,185</span>
+      </div>
+      <div class="card-dir">
+        <div class="val" id="valUSD">R$ 5,67</div>
+        <div class="val-ref">por 1 USD</div>
+      </div>
+    </button>
+
+    <button type="button" class="card card-cop" onclick="irParaConversor('COP')">
+      <div class="card-esq">
+        <div class="card-topo">
+          <span class="pill-moeda pill-cop">COP</span>
+          <span class="moeda">Peso Colombiano</span>
+        </div>
+        <div class="inv" id="invCOP">R$ 1 = $ 602 COP</div>
+        <span class="loja-chip" id="chipLojaCOP">Loja: $ 650</span>
+      </div>
+      <div class="card-dir">
+        <div class="val" id="valCOP">R$ 1,66</div>
+        <div class="val-ref">por 1.000 COP</div>
+      </div>
+    </button>
+
+    <button type="button" class="card card-pen" onclick="irParaConversor('PEN')">
+      <div class="card-esq">
+        <div class="card-topo">
+          <span class="pill-moeda pill-pen">PEN</span>
+          <span class="moeda">Sol Peruano</span>
+        </div>
+        <div class="inv" id="invPEN">R$ 1 = S/ 0,61</div>
+        <span class="loja-chip" id="chipLojaPEN">Loja: S/ 0,65</span>
+      </div>
+      <div class="card-dir">
+        <div class="val" id="valPEN">R$ 1,63</div>
+        <div class="val-ref">por 1 PEN</div>
+      </div>
+    </button>
+  </div>
+
+  <div class="panel" id="secConversor">
+    <div class="panel-head">
+      <h2>Conversor rápido</h2>
+      <button class="link-sec" type="button" onclick="irParaTroco()">Troco &#8595;</button>
+    </div>
+
+    <label for="valor">Valor para converter</label>
+    <div class="row">
+      <input id="valor" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="100" onfocus="this.select()" oninput="calc()">
+      <button class="btn-limpar" type="button" onclick="limparCampo('valor')">Limpar</button>
+    </div>
+    <div class="row">
+      <select id="origem" aria-label="Moeda de origem" onchange="trocarOrigemConversor()">
+        <option value="BRL">BRL (R$)</option>
+        <option value="USD">USD (US$)</option>
+        <option value="COP">COP ($)</option>
+        <option value="PEN">PEN (S/)</option>
+      </select>
+      <button class="btn-ok" type="button" onclick="calc(true)">&#8644; Converter</button>
+    </div>
+
+    <div class="chips chips-conv" id="chipsConv"></div>
+    <div class="lista-conv" id="saida"></div>
+  </div>
+
+  <div class="panel" id="secTroco">
+    <div class="panel-head">
+      <h2>Calculadora de troco da loja</h2>
+    </div>
     <div class="regra" id="textoRegra"></div>
 
     <label for="preco">Preço da peça (R$)</label>
@@ -298,12 +602,14 @@
     <label for="pago">Cliente pagou</label>
     <div class="row">
       <input id="pago" type="number" inputmode="decimal" min="0" step="any" placeholder="0,00" value="100" onfocus="this.select()" oninput="calcTroco()">
-      <select id="moedaPago" onchange="trocarMoedaPago()">
-        <option value="PEN">Soles (S/)</option>
-        <option value="COP">Pesos ($)</option>
-        <option value="USD">Dólar (US$)</option>
-      </select>
       <button class="btn-limpar" type="button" onclick="limparCampo('pago')">Limpar</button>
+    </div>
+    <div class="row">
+      <select id="moedaPago" aria-label="Moeda do pagamento" onchange="trocarMoedaPago()">
+        <option value="PEN">Sol Peruano (S/)</option>
+        <option value="COP">Peso Colombiano ($)</option>
+        <option value="USD">Dólar Americano (US$)</option>
+      </select>
     </div>
 
     <div class="chips" id="chipsCedulas"></div>
@@ -336,48 +642,187 @@
     </details>
   </div>
 
-  <div class="panel">
-    <h2>Conversor rápido</h2>
-    <div class="row">
-      <input id="valor" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="100" onfocus="this.select()" oninput="calc()">
-      <select id="origem" onchange="calc()">
-        <option value="BRL">BRL (R$)</option>
-        <option value="USD">USD (US$)</option>
-        <option value="PEN">PEN (S/)</option>
-        <option value="COP">COP ($)</option>
-      </select>
-      <button class="btn-limpar" type="button" onclick="limparCampo('valor')">Limpar</button>
-    </div>
-    <div class="res" id="saida"></div>
-  </div>
-
-  <div class="nota">Cotação comercial de referência (sem spread de balcão). Troco calculado pela regra da loja; regra de Dólar inicial é apenas sugestão e pode ser ajustada acima.</div>
+  <div class="nota">Cotação comercial de referência (sem spread de balcão). O botão <strong>Atualizar</strong> consulta a API direto no celular; a regra inicial do Dólar é apenas sugestão e pode ser ajustada acima.</div>
 </div>
 <script>
-const r = { BRL: 1, USD: 0.176232, PEN: 0.612027, COP: 602.452746 };
+const API_URL = 'https://open.er-api.com/v6/latest/BRL';
 const CHAVE_REGRAS = 'cambiojl_regras_v1';
 const CHAVE_COTACAO = 'cambiojl_ultima_cotacao_v1';
 const REGRAS_PADRAO = {"PEN": 0.65, "COP": 650, "USD": 0.185};
+const EMBUTIDA = {
+  rates: { BRL: 1, USD: 0.176232, PEN: 0.612027, COP: 602.452746 },
+  cotacaoUnix: 1797897751,
+  cotacaoEm: "21/12/2026 \u00e0s 19:02",
+  verificadoEm: "22/12/2026 \u00e0s 08:43"
+};
 const INFO_MOEDA = {
-  PEN: { simbolo: 'S/ ', casas: 2, eps: 0.005, cedulas: [20, 50, 100, 200], labelCed: v => '+S/ ' + v },
+  PEN: { simbolo: 'S/ ', casas: 2, eps: 0.005, cedulas: [20, 50, 100, 200], labelCed: v => '+S/' + v },
   COP: { simbolo: '$ ', casas: 0, eps: 0.5, cedulas: [10000, 20000, 50000, 100000], labelCed: v => '+$' + (v / 1000) + 'k' },
-  USD: { simbolo: 'US$ ', casas: 2, eps: 0.005, cedulas: [10, 20, 50, 100], labelCed: v => '+US$ ' + v }
+  USD: { simbolo: 'US$ ', casas: 2, eps: 0.005, cedulas: [10, 20, 50, 100], labelCed: v => '+$' + v }
+};
+const CHIPS_CONV = {
+  BRL: { valores: [10, 50, 100, 200, 500], label: v => '' + v },
+  USD: { valores: [10, 20, 50, 100, 200], label: v => '' + v },
+  COP: { valores: [10000, 20000, 50000, 100000, 200000], label: v => (v / 1000) + 'k' },
+  PEN: { valores: [10, 20, 50, 100, 200], label: v => '' + v }
 };
 
-try {
-  localStorage.setItem(CHAVE_COTACAO, JSON.stringify({
-    rates: r,
-    cotacaoEm: "21/12/2026 \u00e0s 19:02",
-    verificadoEm: "22/12/2026 \u00e0s 08:21"
-  }));
-} catch (_) {}
+let r = { ...EMBUTIDA.rates };
+let cotacaoAtualUnix = EMBUTIDA.cotacaoUnix;
 
 function fmt(v, d = 2) {
   return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-function fmtRegra(v, d = 2) {
-  return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+function fmtDataLocal(unixSeg) {
+  const dt = new Date(unixSeg * 1000);
+  try {
+    const p = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Eirunepe',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).formatToParts(dt);
+    const get = t => (p.find(x => x.type === t) || { value: '' }).value;
+    return `${get('day')}/${get('month')}/${get('year')} às ${get('hour')}:${get('minute')}`;
+  } catch (_) {
+    return dt.toLocaleString('pt-BR');
+  }
+}
+
+function ratesValidas(obj) {
+  return Boolean(
+    obj &&
+    Number.isFinite(Number(obj.USD)) && Number(obj.USD) > 0 &&
+    Number.isFinite(Number(obj.PEN)) && Number(obj.PEN) > 0 &&
+    Number.isFinite(Number(obj.COP)) && Number(obj.COP) > 0
+  );
+}
+
+function salvarCotacaoLocal(dados) {
+  try {
+    localStorage.setItem(CHAVE_COTACAO, JSON.stringify(dados));
+  } catch (_) {}
+}
+
+function carregarCotacaoMaisRecente() {
+  try {
+    const salva = JSON.parse(localStorage.getItem(CHAVE_COTACAO) || 'null');
+    if (salva && ratesValidas(salva.rates) && Number(salva.cotacaoUnix) > EMBUTIDA.cotacaoUnix) {
+      r = {
+        BRL: 1,
+        USD: Number(salva.rates.USD),
+        PEN: Number(salva.rates.PEN),
+        COP: Number(salva.rates.COP)
+      };
+      cotacaoAtualUnix = Number(salva.cotacaoUnix);
+      document.getElementById('txtCotacaoEm').textContent = salva.cotacaoEm || fmtDataLocal(cotacaoAtualUnix);
+      document.getElementById('txtVerificadoEm').textContent = salva.verificadoEm || EMBUTIDA.verificadoEm;
+      return;
+    }
+  } catch (_) {}
+  salvarCotacaoLocal(EMBUTIDA);
+}
+
+function renderCardsCotacao() {
+  document.getElementById('valUSD').textContent = 'R$ ' + fmt(1 / r.USD, 2);
+  document.getElementById('invUSD').textContent = 'R$ 1 = US$ ' + fmt(r.USD, 2);
+  document.getElementById('valCOP').textContent = 'R$ ' + fmt(1000 / r.COP, 2);
+  document.getElementById('invCOP').textContent = 'R$ 1 = $ ' + fmt(r.COP, 0) + ' COP';
+  document.getElementById('valPEN').textContent = 'R$ ' + fmt(1 / r.PEN, 2);
+  document.getElementById('invPEN').textContent = 'R$ 1 = S/ ' + fmt(r.PEN, 2);
+}
+
+function mostrarStatusSync(tipo, msg) {
+  const el = document.getElementById('statusSync');
+  el.className = 'status-sync ' + tipo;
+  el.textContent = msg;
+}
+
+async function atualizarCotacoes() {
+  const btn = document.getElementById('btnAtualizar');
+  const ico = document.getElementById('icoAtualizar');
+  const txt = document.getElementById('txtAtualizar');
+  if (btn.disabled) return;
+  if (!navigator.onLine) {
+    mostrarStatusSync('warn', 'Sem internet no momento — mantendo a última cotação salva.');
+    return;
+  }
+
+  btn.disabled = true;
+  ico.classList.add('girando');
+  txt.textContent = 'Atualizando...';
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
+
+  try {
+    const resp = await fetch(API_URL, {
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (data.result !== 'success' || !ratesValidas(data.rates)) {
+      throw new Error('Dados inválidos');
+    }
+    const novoUnix = Number(data.time_last_update_unix) > 0
+      ? Number(data.time_last_update_unix)
+      : Math.floor(Date.now() / 1000);
+    const mudou = novoUnix > cotacaoAtualUnix;
+    r = {
+      BRL: 1,
+      USD: Number(data.rates.USD),
+      PEN: Number(data.rates.PEN),
+      COP: Number(data.rates.COP)
+    };
+    cotacaoAtualUnix = novoUnix;
+    const cotacaoEm = fmtDataLocal(novoUnix);
+    const verificadoEm = fmtDataLocal(Math.floor(Date.now() / 1000));
+    document.getElementById('txtCotacaoEm').textContent = cotacaoEm;
+    document.getElementById('txtVerificadoEm').textContent = verificadoEm;
+    salvarCotacaoLocal({ rates: r, cotacaoUnix: novoUnix, cotacaoEm, verificadoEm });
+    renderCardsCotacao();
+    calc();
+    calcTroco();
+    mostrarStatusSync(
+      mudou ? 'ok' : 'info',
+      mudou
+        ? 'Cotação atualizada agora!'
+        : 'Conferido agora — já está na cotação mais recente disponível.'
+    );
+  } catch (_) {
+    mostrarStatusSync('warn', 'Não foi possível atualizar agora — mantendo a cotação salva.');
+  } finally {
+    if (timer) clearTimeout(timer);
+    btn.disabled = false;
+    ico.classList.remove('girando');
+    txt.textContent = 'Atualizar';
+  }
+}
+
+function irParaConversor(moeda) {
+  if (moeda) {
+    document.getElementById('origem').value = moeda;
+    renderChipsConv();
+    calc(true);
+  }
+  const sec = document.getElementById('secConversor');
+  if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => {
+    const el = document.getElementById('valor');
+    if (el && el.focus) {
+      el.focus({ preventScroll: true });
+      if (el.select) el.select();
+    }
+  }, 180);
+}
+
+function irParaTroco() {
+  const sec = document.getElementById('secTroco');
+  if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function lerNumero(id) {
@@ -406,7 +851,10 @@ let loja = estadoRegras.valores;
 function atualizarTextoRegras() {
   const tag = estadoRegras.personalizada ? ' <span class="tag-custom">personalizada</span>' : '';
   document.getElementById('textoRegra').innerHTML =
-    `Regra da loja: R$ 1 = S/ ${fmtRegra(loja.PEN, 2)} &bull; ${fmtRegra(loja.COP, 0)} COP &bull; US$ ${fmtRegra(loja.USD, 3)}${tag}`;
+    `Regra da loja: R$ 1 = S/ ${fmt(loja.PEN, 2)} &bull; ${fmt(loja.COP, 0)} COP &bull; US$ ${fmt(loja.USD, 3)}${tag}`;
+  document.getElementById('chipLojaUSD').textContent = 'Loja: US$ ' + fmt(loja.USD, 3);
+  document.getElementById('chipLojaCOP').textContent = 'Loja: $ ' + fmt(loja.COP, 0);
+  document.getElementById('chipLojaPEN').textContent = 'Loja: S/ ' + fmt(loja.PEN, 2);
   document.getElementById('regraPEN').value = loja.PEN;
   document.getElementById('regraCOP').value = loja.COP;
   document.getElementById('regraUSD').value = loja.USD;
@@ -450,9 +898,27 @@ function restaurarRegras() {
 function limparCampo(id) {
   const el = document.getElementById(id);
   el.value = '';
-  el.focus();
+  if (el.focus) el.focus();
   if (id === 'valor') calc();
   else calcTroco();
+}
+
+function renderChipsConv() {
+  const o = document.getElementById('origem').value;
+  const cfg = CHIPS_CONV[o];
+  document.getElementById('chipsConv').innerHTML = cfg.valores
+    .map(v => `<button class="chip" type="button" onclick="definirValorConv(${v})">${cfg.label(v)}</button>`)
+    .join('');
+}
+
+function definirValorConv(v) {
+  document.getElementById('valor').value = v;
+  calc(true);
+}
+
+function trocarOrigemConversor() {
+  renderChipsConv();
+  calc(true);
 }
 
 function renderChips() {
@@ -495,25 +961,30 @@ function trocarMoedaPago() {
   calcTroco();
 }
 
-function calc() {
+function calc(animar = false) {
   const raw = lerNumero('valor');
   const v = raw === null ? 0 : raw;
   const out = document.getElementById('saida');
   if (v < 0) {
-    out.innerHTML = '<div><span>Informe um valor igual ou maior que zero.</span><strong>—</strong></div>';
+    out.innerHTML = '<div class="conv-item"><span class="conv-nome">Informe um valor igual ou maior que zero.</span><strong class="conv-val">—</strong></div>';
     return;
   }
   const o = document.getElementById('origem').value;
   const brl = v / r[o];
   const itens = [
-    ['Real (BRL)', 'R$ ' + fmt(brl, 2)],
-    ['Dólar (USD)', 'US$ ' + fmt(brl * r.USD, 2)],
-    ['Sol (PEN)', 'S/ ' + fmt(brl * r.PEN, 2)],
-    ['Peso (COP)', '$ ' + fmt(brl * r.COP, 0)]
+    ['BRL', 'Real Brasileiro (BRL)', 'R$ ' + fmt(brl, 2)],
+    ['USD', 'Dólar Americano (USD)', 'US$ ' + fmt(brl * r.USD, 2)],
+    ['COP', 'Peso Colombiano (COP)', '$ ' + fmt(brl * r.COP, 0)],
+    ['PEN', 'Sol Peruano (PEN)', 'S/ ' + fmt(brl * r.PEN, 2)]
   ];
   out.innerHTML = itens
-    .map(i => `<div><span>${i[0]}</span><strong>${i[1]}</strong></div>`)
+    .map(([cod, nome, val]) => `<div class="conv-item${cod === o ? ' origem-ativa' : ''}"><span class="conv-nome">${nome}</span><strong class="conv-val">${val}</strong></div>`)
     .join('');
+  if (animar && out.classList) {
+    out.classList.remove('pulso');
+    void out.offsetWidth;
+    out.classList.add('pulso');
+  }
 }
 
 function margemPct(moeda) {
@@ -578,8 +1049,8 @@ function calcTroco() {
   const precoMoeda = preco * fator;
   const troco = pago - precoMoeda;
   const taxaTxt = moeda === 'COP'
-    ? `R$ 1 = $ ${fmtRegra(fator, 0)} COP`
-    : `R$ 1 = ${info.simbolo + fmtRegra(fator, moeda === 'USD' ? 3 : 2)}`;
+    ? `R$ 1 = $ ${fmt(fator, 0)} COP`
+    : `R$ 1 = ${info.simbolo + fmt(fator, moeda === 'USD' ? 3 : 2)}`;
 
   if (Math.abs(troco) <= info.eps) {
     destaque.className = 'destaque exato';
@@ -630,8 +1101,11 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+carregarCotacaoMaisRecente();
+renderCardsCotacao();
 atualizarStatusRede();
 atualizarTextoRegras();
+renderChipsConv();
 renderChips();
 calc();
 calcTroco();
