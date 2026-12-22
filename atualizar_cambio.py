@@ -177,8 +177,8 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     --border: #2c3c59;
     --text: #f8fafc;
     --muted: #cbd5e1;
-    --soft: #94a3b8;
-    --dim: #64748b;
+    --soft: #b6c2d4;
+    --dim: #93a5bd;
     --accent: #38bdf8;
     --accent-dark: #082f49;
     --usd: #22c55e;
@@ -199,7 +199,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     background: var(--bg);
     color: var(--text);
     margin: 0;
-    padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
   }}
@@ -215,7 +215,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
   h1 {{ font-size: 1.5rem; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.02em; }}
   .sub {{
     color: var(--soft);
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     line-height: 1.38;
   }}
   .sub strong {{ color: var(--muted); font-weight: 600; }}
@@ -309,7 +309,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     text-transform: none;
     letter-spacing: 0;
     font-weight: 500;
-    font-size: 0.76rem;
+    font-size: 0.82rem;
     color: var(--dim);
   }}
   .cards {{ display: grid; gap: 10px; margin-bottom: 16px; }}
@@ -351,7 +351,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
   .moeda {{ font-weight: 800; font-size: 1.02rem; color: var(--text); }}
   .inv {{
     color: var(--muted);
-    font-size: 0.86rem;
+    font-size: 0.9rem;
     margin-top: 5px;
     font-variant-numeric: tabular-nums;
   }}
@@ -376,7 +376,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     font-variant-numeric: tabular-nums;
   }}
   .val-ref {{
-    font-size: 0.76rem;
+    font-size: 0.82rem;
     color: var(--soft);
     margin-top: 4px;
     font-weight: 600;
@@ -481,7 +481,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     gap: 6px;
   }}
   .chip {{
-    min-height: 44px;
+    min-height: 48px;
     padding: 8px 4px;
     border-radius: 11px;
     border: 1px solid var(--border);
@@ -631,7 +631,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     min-height: 46px;
   }}
   .status-regra {{ font-size: 0.8rem; color: var(--soft); margin-top: 6px; min-height: 1.1em; }}
-  .nota {{ color: var(--dim); font-size: 0.76rem; margin-top: 16px; text-align: center; line-height: 1.45; }}
+  .nota {{ color: var(--dim); font-size: 0.82rem; margin-top: 16px; text-align: center; line-height: 1.45; }}
   .alerta-idade {{
     display: none;
     background: var(--warn-bg, rgba(251, 191, 36, 0.14));
@@ -679,7 +679,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
   .hist-cab {{ color: var(--soft); font-weight: 800; font-size: 0.74rem; text-transform: uppercase; }}
   .hist-cab span:first-child, .hist-linha span:first-child {{ text-align: left; font-weight: 700; }}
   .hist-linha:last-child {{ border-bottom: none; }}
-  .hist-nota {{ color: var(--dim); font-size: 0.76rem; line-height: 1.45; margin-top: 8px; }}
+  .hist-nota {{ color: var(--dim); font-size: 0.82rem; line-height: 1.45; margin-top: 8px; }}
   .quebra-troco {{
     display: none;
     border: 1px solid var(--border);
@@ -729,6 +729,60 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
   .grid-margens {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }}
   .grid-margens label {{ margin: 0 0 4px; font-size: 0.78rem; }}
   .grid-margens input {{ width: 100%; }}
+  details.historico summary, details.cambio-soles summary {{
+    list-style: none;
+    justify-content: space-between;
+  }}
+  details.historico summary::-webkit-details-marker,
+  details.cambio-soles summary::-webkit-details-marker,
+  details.ajuste-regra summary::-webkit-details-marker {{ display: none; }}
+  details.historico summary::after, details.cambio-soles summary::after {{
+    content: "▾";
+    color: var(--accent);
+    font-size: 1.15rem;
+    margin-left: 10px;
+    transition: transform 0.15s ease;
+  }}
+  details.historico[open] summary::after, details.cambio-soles[open] summary::after {{
+    transform: rotate(180deg);
+  }}
+  details.ajuste-regra summary {{
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }}
+  details.ajuste-regra summary::after {{
+    content: "▾";
+    font-size: 1.05rem;
+    margin-left: 10px;
+    transition: transform 0.15s ease;
+  }}
+  details.ajuste-regra[open] summary::after {{ transform: rotate(180deg); }}
+  .barra-inferior {{
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(11, 17, 32, 0.96);
+    border-top: 1px solid var(--border);
+  }}
+  .barra-inferior button {{
+    flex: 1;
+    min-height: 52px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 800;
+    cursor: pointer;
+  }}
+  .barra-inferior button:active {{ background: var(--card-press); }}
   @media (prefers-reduced-motion: reduce) {{
     html {{ scroll-behavior: auto; }}
     .girando, .pulso {{ animation: none; }}
@@ -769,7 +823,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     <span>Toque para converter</span>
   </div>
 
-  <div class="cards">
+  <div class="cards" id="secCotacoes">
     <button type="button" class="card card-usd" onclick="irParaConversor('USD')">
       <div class="card-esq">
         <div class="card-topo">
@@ -938,6 +992,12 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
 
   <div class="nota">Cotação comercial de referência (sem spread de balcão). O botão <strong>Atualizar</strong> consulta a API direto no celular; a regra inicial do Dólar é apenas sugestão e pode ser ajustada acima.</div>
 </div>
+<nav class="barra-inferior" aria-label="Atalhos">
+  <button type="button" onclick="irParaSecao('secCotacoes')">Cotações</button>
+  <button type="button" onclick="irParaSecao('secConversor')">Converter</button>
+  <button type="button" onclick="irParaSecao('secTroco')">Troco</button>
+  <button type="button" onclick="irParaSecao('secCambioSoles')">Soles</button>
+</nav>
 <script>
 const API_URL = 'https://open.er-api.com/v6/latest/BRL';
 const CHAVE_REGRAS = 'cambiojl_regras_v1';
@@ -1089,7 +1149,7 @@ function renderVariacoes() {{
       el.textContent = '▼ ' + fmt(pct, 1) + '% vs ' + dia;
     }} else {{
       el.className = 'var-chip var-estavel';
-      el.textContent = '• ' + fmt(pct, 1) + '% vs ' + dia;
+      el.textContent = '• ' + fmt(Math.abs(pct), 1) + '% vs ' + dia;
     }}
   }});
 }}
@@ -1201,6 +1261,14 @@ async function atualizarCotacoes() {{
     ico.classList.remove('girando');
     txt.textContent = 'Atualizar';
   }}
+}}
+
+
+function irParaSecao(id) {{
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
+  el.scrollIntoView({{ behavior: 'smooth', block: 'start' }});
 }}
 
 function irParaConversor(moeda) {{
