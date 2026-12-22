@@ -680,6 +680,26 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
   .hist-cab span:first-child, .hist-linha span:first-child {{ text-align: left; font-weight: 700; }}
   .hist-linha:last-child {{ border-bottom: none; }}
   .hist-nota {{ color: var(--dim); font-size: 0.76rem; line-height: 1.45; margin-top: 8px; }}
+  .quebra-troco {{
+    display: none;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }}
+  .quebra-troco .quebra-titulo {{
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin-bottom: 2px;
+  }}
+  .quebra-troco strong {{ color: var(--text); }}
   @media (prefers-reduced-motion: reduce) {{
     html {{ scroll-behavior: auto; }}
     .girando, .pulso {{ animation: none; }}
@@ -830,6 +850,7 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     <div class="chips" id="chipsCedulas"></div>
 
     <div class="destaque neutro" id="destaqueTroco"></div>
+    <div class="quebra-troco" id="quebraTroco"></div>
     <div class="res" id="saidaTroco"></div>
     <div class="alerta" id="alertaRegra"></div>
 
@@ -1346,6 +1367,57 @@ function atualizarAlertaMargem(moedaAtiva) {{
   }}
 }}
 
+
+const CEDULAS = {{
+  BRL: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.25, 0.1, 0.05],
+  PEN: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1],
+  COP: [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50],
+  USD: [100, 50, 20, 10, 5, 1, 0.5, 0.25, 0.1, 0.05]
+}};
+const SIMBOLO = {{ BRL: 'R$ ', PEN: 'S/ ', COP: '$ ', USD: 'US$ ' }};
+
+function fmtCedula(moeda, v) {{
+  const casas = moeda === 'COP' ? 0 : (Number.isInteger(v) ? 0 : 2);
+  return SIMBOLO[moeda] + fmt(v, casas);
+}}
+
+function textoQuebra(valor, moeda) {{
+  let restante = Math.round(valor * 100);
+  const partes = [];
+  CEDULAS[moeda].forEach(cedula => {{
+    const centavos = Math.round(cedula * 100);
+    const qtd = Math.floor(restante / centavos);
+    if (qtd > 0) {{
+      partes.push(qtd + '× ' + fmtCedula(moeda, cedula));
+      restante -= qtd * centavos;
+    }}
+  }});
+  return partes.length ? partes.join(' + ') : '—';
+}}
+
+function renderQuebraTroco(troco, moeda, fator) {{
+  const el = document.getElementById('quebraTroco');
+  if (!el) return;
+  if (!(troco > 0)) {{
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }}
+  const trocoBRL = troco / fator;
+  const teto = Math.ceil(trocoBRL - 1e-9);
+  const diferenca = teto - trocoBRL;
+  let linhaReal;
+  if (diferenca > 0.005 && diferenca <= 0.5 && trocoBRL >= 5) {{
+    linhaReal = 'Ou em real, sem moedas: <strong>' + textoQuebra(teto, 'BRL') +
+      ' = R$ ' + fmt(teto, 2) + '</strong> (+R$ ' + fmt(diferenca, 2) + ' a favor do cliente)';
+  }} else {{
+    linhaReal = 'Ou em real: <strong>' + textoQuebra(trocoBRL, 'BRL') + '</strong>';
+  }}
+  el.innerHTML = '<div class="quebra-titulo">Devolver em cédulas</div>' +
+    'Na moeda do cliente: <strong>' + textoQuebra(troco, moeda) + '</strong><br>' + linhaReal;
+  el.style.display = 'block';
+}}
+
 function calcTroco() {{
   const preco = lerNumero('preco');
   const pago = lerNumero('pago');
@@ -1360,6 +1432,7 @@ function calcTroco() {{
   if (preco === null || preco < 0 || pago === null || pago < 0) {{
     destaque.className = 'destaque neutro';
     destaque.innerHTML = `<div class="principal">${{(preco !== null && preco < 0) || (pago !== null && pago < 0) ? 'Use apenas valores positivos.' : 'Digite o preço e toque na cédula recebida.'}}</div>`;
+    renderQuebraTroco(0, moeda, fator);
     saida.innerHTML = preco !== null && preco >= 0
       ? `<div><span>Preço na moeda do cliente</span><strong>${{info.simbolo + fmt(preco * fator, info.casas)}}</strong></div>`
       : '';
@@ -1375,10 +1448,13 @@ function calcTroco() {{
   if (Math.abs(troco) <= info.eps) {{
     destaque.className = 'destaque exato';
     destaque.innerHTML = `<div class="rotulo">Valor exato</div><div class="principal">Sem troco</div><div class="secundario">${{info.simbolo + fmt(precoMoeda, info.casas)}} recebidos</div>`;
+    renderQuebraTroco(0, moeda, fator);
   }} else if (troco > 0) {{
     destaque.className = 'destaque troco';
     destaque.innerHTML = `<div class="rotulo">Troco para o cliente</div><div class="principal">${{info.simbolo + fmt(troco, info.casas)}}</div><div class="secundario">ou R$ ${{fmt(troco / fator, 2)}}</div>`;
+    renderQuebraTroco(troco, moeda, fator);
   }} else {{
+    renderQuebraTroco(0, moeda, fator);
     const falta = -troco;
     destaque.className = 'destaque falta';
     destaque.innerHTML = `<div class="rotulo">Ainda falta pagar</div><div class="principal">${{info.simbolo + fmt(falta, info.casas)}}</div><div class="secundario">ou R$ ${{fmt(falta / fator, 2)}}</div>`;
