@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cambio-jl-v3';
+const CACHE_NAME = 'cambio-jl-v4';
 const ASSETS = [
   './',
   './index.html',
