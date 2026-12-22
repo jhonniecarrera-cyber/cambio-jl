@@ -17,3 +17,4 @@ Monitor de câmbio 88 J&L (BRL, USD, PEN, COP) para Benjamin Constant-AM.
 - **Aviso de cotação antiga**: se a cotação passar de 36h, a página avisa em amarelo para atualizar antes de cobrar.
 - **Troco em cédulas**: a calculadora mostra como devolver o troco em cédulas/moedas reais na moeda do cliente e em real; quando arredondar para cima até o real inteiro custa no máximo R$ 0,50, sugere a opção sem moedas mostrando a diferença a favor do cliente.
 - **Comprar/vender soles (ocasional)**: seção recolhível separada da regra da mercadoria; informa a quantidade e as margens de compra/venda (padrão 5% cada lado, salvas no celular) e mostra quanto pagar a quem vende soles, quanto cobrar de quem compra, a diferença contra a cotação comercial e a quebra em cédulas de real.
+- **Polimento de layout**: barra fixa inferior com atalhos (Cotações, Converter, Troco, Soles), setinha nas seções recolhíveis, texto secundário maior e mais claro e correção da variação "-0,0%".
