@@ -640,8 +640,8 @@
     <div>
       <h1>Câmbio 88 J&amp;L</h1>
       <div class="sub" id="subDatas">
-        Cotação de <strong id="txtCotacaoEm">22/12/2026 às 19:02</strong><br>
-        Verificado em <strong id="txtVerificadoEm">23/12/2026 às 12:55</strong> (Benjamin Constant-AM)
+        Cotação de <strong id="txtCotacaoEm">23/12/2026 às 19:02</strong><br>
+        Verificado em <strong id="txtVerificadoEm">24/12/2026 às 12:47</strong> (Benjamin Constant-AM)
       </div>
     </div>
     <button id="btnInstalar" class="btn-instalar" type="button">Instalar</button>
@@ -678,7 +678,7 @@
         <span class="loja-chip" id="chipLojaUSD">Loja: US$ 0,185</span>
       </div>
       <div class="card-dir">
-        <div class="val" id="valUSD">R$ 5,66</div>
+        <div class="val" id="valUSD">R$ 5,65</div>
         <div class="val-ref">por 1 USD</div>
         <span class="var-chip var-estavel" id="varUSD">—</span>
       </div>
@@ -690,11 +690,11 @@
           <span class="pill-moeda pill-cop">COP</span>
           <span class="moeda">Peso Colombiano</span>
         </div>
-        <div class="inv" id="invCOP">R$ 1 = $ 608 COP</div>
+        <div class="inv" id="invCOP">R$ 1 = $ 616 COP</div>
         <span class="loja-chip" id="chipLojaCOP">Loja: $ 650</span>
       </div>
       <div class="card-dir">
-        <div class="val" id="valCOP">R$ 1,64</div>
+        <div class="val" id="valCOP">R$ 1,62</div>
         <div class="val-ref">por 1.000 COP</div>
         <span class="var-chip var-estavel" id="varCOP">—</span>
       </div>
@@ -706,11 +706,11 @@
           <span class="pill-moeda pill-pen">PEN</span>
           <span class="moeda">Sol Peruano</span>
         </div>
-        <div class="inv" id="invPEN">R$ 1 = S/ 0,615</div>
+        <div class="inv" id="invPEN">R$ 1 = S/ 0,617</div>
         <span class="loja-chip" id="chipLojaPEN">Loja: S/ 0,65</span>
       </div>
       <div class="card-dir">
-        <div class="val" id="valPEN">R$ 1,63</div>
+        <div class="val" id="valPEN">R$ 1,62</div>
         <div class="val-ref">por 1 PEN</div>
         <span class="var-chip var-estavel" id="varPEN">—</span>
       </div>
@@ -849,12 +849,12 @@ const CHAVE_COTACAO = 'cambiojl_ultima_cotacao_v1';
 const CHAVE_HISTORICO = 'cambiojl_historico_v1';
 const REGRAS_PADRAO = {"PEN": 0.65, "COP": 650, "USD": 0.185};
 const EMBUTIDA = {
-  rates: { BRL: 1, USD: 0.176563, PEN: 0.615284, COP: 608.412283 },
-  cotacaoUnix: 1797984151,
-  cotacaoEm: "22/12/2026 \u00e0s 19:02",
-  verificadoEm: "23/12/2026 \u00e0s 12:55"
+  rates: { BRL: 1, USD: 0.176912, PEN: 0.617093, COP: 616.250028 },
+  cotacaoUnix: 1798070551,
+  cotacaoEm: "23/12/2026 \u00e0s 19:02",
+  verificadoEm: "24/12/2026 \u00e0s 12:47"
 };
-const HISTORICO_EMBUTIDO = [{"cotacaoUnix": 1797614940, "dataLocal": "2026-12-18", "cotacaoEm": "18/12/2026 às 12:29", "rates": {"USD": 0.174603, "PEN": 0.607178, "COP": 600.86907}}, {"cotacaoUnix": 1797698460, "dataLocal": "2026-12-19", "cotacaoEm": "19/12/2026 às 11:41", "rates": {"USD": 0.176347, "PEN": 0.611675, "COP": 602.216294}}, {"cotacaoUnix": 1797785940, "dataLocal": "2026-12-20", "cotacaoEm": "20/12/2026 às 11:59", "rates": {"USD": 0.176319, "PEN": 0.610625, "COP": 602.171439}}, {"cotacaoUnix": 1797897720, "dataLocal": "2026-12-21", "cotacaoEm": "21/12/2026 às 19:02", "rates": {"USD": 0.176232, "PEN": 0.612027, "COP": 602.452746}}, {"cotacaoUnix": 1797984151, "dataLocal": "2026-12-22", "cotacaoEm": "22/12/2026 às 19:02", "rates": {"USD": 0.176563, "PEN": 0.615284, "COP": 608.412283}}];
+const HISTORICO_EMBUTIDO = [{"cotacaoUnix": 1797614940, "dataLocal": "2026-12-18", "cotacaoEm": "18/12/2026 às 12:29", "rates": {"USD": 0.174603, "PEN": 0.607178, "COP": 600.86907}}, {"cotacaoUnix": 1797698460, "dataLocal": "2026-12-19", "cotacaoEm": "19/12/2026 às 11:41", "rates": {"USD": 0.176347, "PEN": 0.611675, "COP": 602.216294}}, {"cotacaoUnix": 1797785940, "dataLocal": "2026-12-20", "cotacaoEm": "20/12/2026 às 11:59", "rates": {"USD": 0.176319, "PEN": 0.610625, "COP": 602.171439}}, {"cotacaoUnix": 1797897720, "dataLocal": "2026-12-21", "cotacaoEm": "21/12/2026 às 19:02", "rates": {"USD": 0.176232, "PEN": 0.612027, "COP": 602.452746}}, {"cotacaoUnix": 1797984151, "dataLocal": "2026-12-22", "cotacaoEm": "22/12/2026 às 19:02", "rates": {"USD": 0.176563, "PEN": 0.615284, "COP": 608.412283}}, {"cotacaoUnix": 1798070551, "dataLocal": "2026-12-23", "cotacaoEm": "23/12/2026 às 19:02", "rates": {"USD": 0.176912, "PEN": 0.617093, "COP": 616.250028}}];
 const INFO_MOEDA = {
   PEN: { simbolo: 'S/ ', casas: 2, eps: 0.005, cedulas: [20, 50, 100, 200], labelCed: v => '+S/' + v },
   COP: { simbolo: '$ ', casas: 0, eps: 0.5, cedulas: [10000, 20000, 50000, 100000], labelCed: v => '+$' + (v / 1000) + 'k' },
