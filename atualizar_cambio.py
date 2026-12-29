@@ -658,10 +658,48 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
   .var-sobe {{ color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.12); }}
   .var-cai {{ color: #86efac; border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.12); }}
   .var-estavel {{ color: var(--soft); }}
+  .comp-sub {{
+    color: var(--soft);
+    font-size: 0.82rem;
+    margin: -4px 0 10px;
+    line-height: 1.35;
+  }}
+  .comp-lista {{ display: grid; gap: 8px; }}
+  .comp-item {{
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }}
+  .comp-esq {{ min-width: 0; flex: 1; }}
+  .comp-nome {{ font-size: 0.94rem; font-weight: 800; color: var(--text); }}
+  .comp-valores {{ font-size: 0.8rem; color: var(--soft); margin-top: 2px; }}
+  .comp-dir {{ text-align: right; flex-shrink: 0; }}
+  .comp-badge {{
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }}
+  .comp-diff {{ font-size: 0.76rem; color: var(--muted); margin-top: 3px; font-weight: 600; }}
+  details.historico {{
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+  }}
   details.historico summary {{
     cursor: pointer;
-    font-size: 1.02rem;
-    font-weight: 800;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent);
     min-height: 40px;
     display: flex;
     align-items: center;
@@ -873,12 +911,20 @@ def gerar_html(data: dict, historico: list | None = None) -> tuple[str, str]:
     </button>
   </div>
 
-  <details class="panel historico" id="secHistorico">
-    <summary>Histórico — últimos dias</summary>
-    <div class="hist-cab"><span>Dia</span><span>Dólar</span><span>Sol</span><span>1.000 Pesos</span></div>
-    <div id="listaHistorico"></div>
-    <div class="hist-nota">Valores em reais. Nos cards, <strong>vermelho</strong> = moeda estrangeira subiu (margem da loja aperta); <strong>verde</strong> = caiu (margem folga). Histórico guardado no projeto (vale para qualquer celular) e completado neste aparelho ao atualizar.</div>
-  </details>
+  <div class="panel" id="secHistorico">
+    <div class="panel-head">
+      <h2>Comparação rápida</h2>
+    </div>
+    <div class="comp-sub" id="compRef">Valor em reais (R$) comparado à última consulta.</div>
+    <div class="comp-lista" id="listaComparacao"></div>
+
+    <details class="historico">
+      <summary>Ver últimos 7 dias</summary>
+      <div class="hist-cab"><span>Dia</span><span>Dólar</span><span>Sol</span><span>1.000 Pesos</span></div>
+      <div id="listaHistorico"></div>
+    </details>
+    <div class="hist-nota">Valores em reais. <strong>Vermelho (▲ Subiu)</strong> = moeda estrangeira ficou mais cara (margem da loja aperta); <strong>verde (▼ Caiu)</strong> = ficou mais barata (margem folga). Histórico guardado no projeto (vale para qualquer celular) e completado neste aparelho ao atualizar.</div>
+  </div>
 
   <div class="panel" id="secConversor">
     <div class="panel-head">
@@ -1003,6 +1049,7 @@ const API_URL = 'https://open.er-api.com/v6/latest/BRL';
 const CHAVE_REGRAS = 'cambiojl_regras_v1';
 const CHAVE_COTACAO = 'cambiojl_ultima_cotacao_v1';
 const CHAVE_HISTORICO = 'cambiojl_historico_v1';
+const CHAVE_CONSULTA_ANTERIOR = 'cambiojl_consulta_anterior_v1';
 const REGRAS_PADRAO = {regras_json};
 const EMBUTIDA = {{
   rates: {{ BRL: 1, USD: {usd_por_brl}, PEN: {pen_por_brl}, COP: {cop_por_brl} }},
@@ -1064,20 +1111,50 @@ function salvarCotacaoLocal(dados) {{
   }} catch (_) {{}}
 }}
 
+let consultaAnterior = (() => {{
+  try {{
+    const salva = JSON.parse(localStorage.getItem(CHAVE_CONSULTA_ANTERIOR) || 'null');
+    if (salva && ratesValidas(salva.rates) && Number(salva.cotacaoUnix) > 0) {{
+      return {{
+        rates: {{ USD: Number(salva.rates.USD), PEN: Number(salva.rates.PEN), COP: Number(salva.rates.COP) }},
+        cotacaoUnix: Number(salva.cotacaoUnix),
+        cotacaoEm: salva.cotacaoEm || fmtDataLocal(Number(salva.cotacaoUnix))
+      }};
+    }}
+  }} catch (_) {{}}
+  return null;
+}})();
+
+function registrarConsultaAnterior(ratesAnt, unixAnt, cotacaoEmAnt) {{
+  if (!ratesValidas(ratesAnt) || !(Number(unixAnt) > 0)) return;
+  consultaAnterior = {{
+    rates: {{ USD: Number(ratesAnt.USD), PEN: Number(ratesAnt.PEN), COP: Number(ratesAnt.COP) }},
+    cotacaoUnix: Number(unixAnt),
+    cotacaoEm: cotacaoEmAnt || fmtDataLocal(Number(unixAnt))
+  }};
+  try {{ localStorage.setItem(CHAVE_CONSULTA_ANTERIOR, JSON.stringify(consultaAnterior)); }} catch (_) {{}}
+}}
+
 function carregarCotacaoMaisRecente() {{
   try {{
     const salva = JSON.parse(localStorage.getItem(CHAVE_COTACAO) || 'null');
-    if (salva && ratesValidas(salva.rates) && Number(salva.cotacaoUnix) > EMBUTIDA.cotacaoUnix) {{
-      r = {{
-        BRL: 1,
-        USD: Number(salva.rates.USD),
-        PEN: Number(salva.rates.PEN),
-        COP: Number(salva.rates.COP)
-      }};
-      cotacaoAtualUnix = Number(salva.cotacaoUnix);
-      document.getElementById('txtCotacaoEm').textContent = salva.cotacaoEm || fmtDataLocal(cotacaoAtualUnix);
-      document.getElementById('txtVerificadoEm').textContent = salva.verificadoEm || EMBUTIDA.verificadoEm;
-      return;
+    if (salva && ratesValidas(salva.rates)) {{
+      const unixSalva = Number(salva.cotacaoUnix);
+      if (unixSalva > EMBUTIDA.cotacaoUnix) {{
+        r = {{
+          BRL: 1,
+          USD: Number(salva.rates.USD),
+          PEN: Number(salva.rates.PEN),
+          COP: Number(salva.rates.COP)
+        }};
+        cotacaoAtualUnix = unixSalva;
+        document.getElementById('txtCotacaoEm').textContent = salva.cotacaoEm || fmtDataLocal(cotacaoAtualUnix);
+        document.getElementById('txtVerificadoEm').textContent = salva.verificadoEm || EMBUTIDA.verificadoEm;
+        return;
+      }}
+      if (unixSalva > 0 && unixSalva < EMBUTIDA.cotacaoUnix) {{
+        registrarConsultaAnterior(salva.rates, unixSalva, salva.cotacaoEm);
+      }}
     }}
   }} catch (_) {{}}
   salvarCotacaoLocal(EMBUTIDA);
@@ -1127,6 +1204,26 @@ function precoBRL(moeda, rates) {{
   return moeda === 'COP' ? 1000 / rates.COP : 1 / rates[moeda];
 }}
 
+function obterReferenciaComparacao() {{
+  if (consultaAnterior && consultaAnterior.cotacaoUnix < cotacaoAtualUnix) {{
+    return {{
+      rates: consultaAnterior.rates,
+      cotacaoUnix: consultaAnterior.cotacaoUnix,
+      rotulo: 'vs última consulta (' + (consultaAnterior.cotacaoEm || fmtDataLocal(consultaAnterior.cotacaoUnix)) + ')'
+    }};
+  }}
+  const diaAtual = dataLocalISO(cotacaoAtualUnix);
+  const anteriores = historico.filter(e => e.dataLocal < diaAtual);
+  const anterior = anteriores.length ? anteriores[anteriores.length - 1] : null;
+  if (!anterior) return null;
+  const dia = anterior.dataLocal.slice(8, 10) + '/' + anterior.dataLocal.slice(5, 7);
+  return {{
+    rates: anterior.rates,
+    cotacaoUnix: anterior.cotacaoUnix,
+    rotulo: 'vs dia anterior (' + dia + ')'
+  }};
+}}
+
 function renderVariacoes() {{
   const diaAtual = dataLocalISO(cotacaoAtualUnix);
   const anteriores = historico.filter(e => e.dataLocal < diaAtual);
@@ -1152,6 +1249,56 @@ function renderVariacoes() {{
       el.textContent = '• ' + fmt(Math.abs(pct), 1) + '% vs ' + dia;
     }}
   }});
+}}
+
+function renderComparacao() {{
+  const elLista = document.getElementById('listaComparacao');
+  const elRef = document.getElementById('compRef');
+  if (!elLista || !elRef) return;
+
+  const ref = obterReferenciaComparacao();
+  if (!ref) {{
+    elRef.textContent = 'Ainda não há consulta anterior salva para comparar.';
+    elLista.innerHTML = '<div class="comp-item"><div class="comp-esq"><div class="comp-nome">Sem comparação ainda</div><div class="comp-valores">Toque em Atualizar quando sair uma nova cotação.</div></div></div>';
+    return;
+  }}
+
+  elRef.textContent = 'Em reais (R$) ' + ref.rotulo + '.';
+  const moedas = [
+    ['USD', 'Dólar (1 USD)'],
+    ['COP', 'Peso (1.000 COP)'],
+    ['PEN', 'Sol (1 PEN)']
+  ];
+  elLista.innerHTML = moedas.map(([cod, nome]) => {{
+    const atual = precoBRL(cod, r);
+    const antes = precoBRL(cod, ref.rates);
+    const diff = atual - antes;
+    const pct = (atual / antes - 1) * 100;
+    const mudouSignif = Math.abs(pct) > 0.05;
+    const casas = (mudouSignif && fmt(antes, 2) === fmt(atual, 2)) ? 3 : 2;
+    const diffTxt = (diff > 0 ? '+' : diff < 0 ? '-' : '') + 'R$ ' + fmt(Math.abs(diff), casas);
+    let cls = 'var-estavel';
+    let badge = '• Estável';
+    if (pct > 0.05) {{
+      cls = 'var-sobe';
+      badge = '▲ Subiu +' + fmt(pct, 1) + '%';
+    }} else if (pct < -0.05) {{
+      cls = 'var-cai';
+      badge = '▼ Caiu ' + fmt(pct, 1) + '%';
+    }} else {{
+      badge = '• Estável ' + fmt(Math.abs(pct), 1) + '%';
+    }}
+    return '<div class="comp-item">' +
+      '<div class="comp-esq">' +
+        '<div class="comp-nome">' + nome + '</div>' +
+        '<div class="comp-valores">R$ ' + fmt(antes, casas) + ' &rarr; R$ ' + fmt(atual, casas) + '</div>' +
+      '</div>' +
+      '<div class="comp-dir">' +
+        '<span class="comp-badge ' + cls + '">' + badge + '</span>' +
+        '<div class="comp-diff">' + (mudouSignif ? diffTxt : 'sem mudança relevante') + '</div>' +
+      '</div>' +
+    '</div>';
+  }}).join('');
 }}
 
 function renderHistorico() {{
@@ -1191,6 +1338,7 @@ function renderCardsCotacao() {{
   document.getElementById('valPEN').textContent = 'R$ ' + fmt(1 / r.PEN, 2);
   document.getElementById('invPEN').textContent = 'R$ 1 = S/ ' + fmt(r.PEN, 3);
   renderVariacoes();
+  renderComparacao();
   verificarIdadeCotacao();
 }}
 
@@ -1230,6 +1378,9 @@ async function atualizarCotacoes() {{
       ? Number(data.time_last_update_unix)
       : Math.floor(Date.now() / 1000);
     const mudou = novoUnix > cotacaoAtualUnix;
+    if (mudou) {{
+      registrarConsultaAnterior(r, cotacaoAtualUnix, document.getElementById('txtCotacaoEm').textContent);
+    }}
     r = {{
       BRL: 1,
       USD: Number(data.rates.USD),
